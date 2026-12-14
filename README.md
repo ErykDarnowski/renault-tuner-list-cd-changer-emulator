@@ -142,6 +142,27 @@ Both stages invert the signal. Serial format: 9600 baud, 8 data bits, even parit
 Turn the radio on, wait a few seconds, press **SOURCE** until the CD changer appears.
 Pair your phone with the Bluetooth name set in `TLCDCEmu.ino`.
 
+### If the radio asks for its code on every start
+
+After a power loss (a flat or disconnected battery), the radio may ask for its security code
+**every** time it's switched on, and the CD changer may not show up, even though the phone
+still connects to the emulator over Bluetooth. This happened on this build twice: during the
+first install, and again after a winter battery problem.
+
+What fixed it both times:
+
+1. Unplug the emulator from the changer socket (C3).
+2. Switch the radio on and enter the code.
+3. Plug the emulator back in.
+
+After that the radio remembers its code again and detects the changer as normal.
+
+The likely cause is that the emulator is powered from pin 16, which is the radio's own
+permanent 12 V passed through to the socket. The extra load on that supply seems to stop the
+radio from storing its code. If the problem ever comes back without a battery event, power
+the converter's IN from the car's switched 12 V instead (for example ACC, connector A pin 7)
+and keep pin 17 → R8 → EN as it is, so the emulator still switches with the radio.
+
 ## Bench testing without the car
 
 `RadioSim/RadioSim.ino` on an Arduino Nano plays the radio's part of the handshake:
@@ -165,6 +186,10 @@ If the Nano is reset, reset the ESP32 too, because the emulator only handshakes 
 - A logic analyser can't see S/PDIF on pin 18 (it's only ~0.5 V after the network);
   probe GPIO23.
 - Cheap analysers label channels CH1 to CH8, while Logic 2 numbers them 0 to 7.
+- If the phone connects but the changer never appears, the handshake probably happened
+  while the radio wasn't ready (for example while it was waiting for its code). Press **EN**
+  on the ESP32 to restart the emulator, and see
+  [If the radio asks for its code on every start](#if-the-radio-asks-for-its-code-on-every-start).
 
 ## Credits
 
